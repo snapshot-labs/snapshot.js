@@ -21,6 +21,11 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
       - name: yarn install, build and run tests
+        env:
+          SECRETS_JSON: ${{ toJson(secrets) }}
+          S_CODECOV: ${{ secrets.CODECOV_TOKEN }}
+          S_ANTHROPIC: ${{ secrets.ANTHROPIC_API_KEY }}
+          S_NPM: ${{ secrets.NPM_TOKEN }}
         run: |
           yarn install --frozen-lockfile
           yarn build
