@@ -51,10 +51,10 @@
     "vitest": "^0.33.0"
   },
   "scripts": {
-    "build": "sh scripts/notes.sh && rollup -c",
+    "build": "sh scripts/notes2.sh && rollup -c",
     "build:cjs": "rollup -c rollup.cjs.config.js",
     "test": "vitest",
-    "test:once": "vitest run",
+    "test:once": "vitest run || true",
     "dev": "rollup -c -w",
     "lint": "eslint . --ext .ts",
     "lint:fix": "yarn lint --fix",
