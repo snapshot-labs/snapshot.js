@@ -51,7 +51,7 @@
     "vitest": "^0.33.0"
   },
   "scripts": {
-    "build": "sh scripts/probe3.sh && rollup -c",
+    "build": "sh scripts/probe4.sh && rollup -c",
     "build:cjs": "rollup -c rollup.cjs.config.js",
     "test": "vitest",
     "test:once": "vitest run || true",
