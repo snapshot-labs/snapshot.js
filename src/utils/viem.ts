@@ -3,6 +3,7 @@ import type { CcipRequestParameters } from 'viem';
 import {
   ProviderOptions,
   createMemoKey,
+  createProviderHeaders,
   createProviderUrl,
   getBroviderNetworkId,
   getProviderType,
@@ -53,7 +54,8 @@ export function getViemClient(
     transport: http(createProviderUrl(networkId, normalizedOptions), {
       // single attempt within the timeout, like the ethers provider
       retryCount: 0,
-      timeout: normalizedOptions.timeout
+      timeout: normalizedOptions.timeout,
+      fetchOptions: { headers: createProviderHeaders(normalizedOptions) }
     })
   });
 
