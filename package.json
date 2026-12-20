@@ -1,7 +1,10 @@
 {
   "name": "@snapshot-labs/snapshot.js",
   "version": "0.18.2",
-  "repository": "snapshot-labs/snapshot.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snapshot-labs/snapshot.js.git"
+  },
   "license": "MIT",
   "main": "dist/snapshot.cjs.js",
   "module": "dist/snapshot.esm.js",
