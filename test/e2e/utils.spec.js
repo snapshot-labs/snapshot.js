@@ -139,8 +139,8 @@ describe('utils', () => {
 
     test('resolve a name the DNS wire format cannot carry', async () => {
       await expect(
-        getSpaceController('🧛🏻‍♂🧛🏻‍♂🧛🏻‍♂🧛🏻‍♂🧛🏻‍♂🧛🏻‍♂.eth', '1')
-      ).resolves.toBe('0x1900c042Ce71f8384e19B207B6cd155dD069E3EC');
+        getSpaceController('🐈‍⬛🐈‍⬛🐈‍⬛🐈‍⬛🐈‍⬛🐈‍⬛🐈‍⬛🐈‍⬛🐈‍⬛.eth', '1')
+      ).resolves.toBe('0xAe11E327f4A40A05e25babaDD2e049F9d813867f');
     });
 
     test('resolve a name whose v1 registration expired past grace as unowned', async () => {
@@ -149,11 +149,11 @@ describe('utils', () => {
       );
     });
 
-    // tiny.fox.eth has an ENSv1 registry entry, but its parent is registered in
-    // ENSv2 and resolution no longer goes through the v1 mirror
+    // s3.raidguild.eth has an ENSv1 registry entry, but its parent is registered
+    // in ENSv2 and resolution no longer goes through the v1 mirror
     test('resolve a subdomain whose authority moved to ENSv2 as unowned', async () => {
       await expect(
-        getSpaceController('tiny.fox.eth', '11155111')
+        getSpaceController('s3.raidguild.eth', '1')
       ).resolves.toBe(EMPTY_ADDRESS);
     });
 
