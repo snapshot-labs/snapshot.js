@@ -149,11 +149,11 @@ describe('utils', () => {
       );
     });
 
-    // coins.integration-tests.eth has an ENSv1 registry entry, but its parent is
-    // registered in ENSv2 and resolution no longer goes through the v1 mirror
+    // s3.raidguild.eth has an ENSv1 registry entry, but its parent is registered
+    // in ENSv2 and resolution no longer goes through the v1 mirror
     test('resolve a subdomain whose authority moved to ENSv2 as unowned', async () => {
       await expect(
-        getSpaceController('coins.integration-tests.eth', '11155111')
+        getSpaceController('s3.raidguild.eth', '1')
       ).resolves.toBe(EMPTY_ADDRESS);
     });
 
