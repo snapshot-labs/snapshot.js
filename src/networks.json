@@ -13,7 +13,7 @@
     "ensUniversalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
     "ensUniversalHelper": "0x46AE127D14683Ac74eF151e46ae2117A1A25C676",
     "ensV1Resolver": "0x394D8EB4a4fDF599384DeAb25F31d111d755c398",
-    "ensDnsTldResolver": "0xaB48304A2520CE420E636AaCD48A8bb3e7e485Ee",
+    "ensDnsTldResolver": "0x6695327EE70F41151d2cBADC3ABBb6e4a58e739c",
     "ensNameWrapper": "0xD4416b13d2b3a9aBae7AcD5D6C2BbDBE25686401",
     "ensSubgraph": "https://subgrapher.snapshot.org/subgraph/arbitrum/5XqPmWe6gjyrJtFn9cLy237i4cWw2j9HcUJEXsP5qGtH",
     "rpc": [
@@ -1956,9 +1956,9 @@
       "0x8FADE66B79cC9f707aB26799354482EB93a5B7dD"
     ],
     "ensUniversalResolver": "0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe",
-    "ensUniversalHelper": "0xd453e5Bdb62CC3beA84341B1e306319C8Ffd7DFe",
-    "ensV1Resolver": "0x322B7581cA210a69c6D0e0D7c88a7688D2789Cb0",
-    "ensDnsTldResolver": "0x0c9F5E9AE61165140b49919F0dF13C0a6642e80d",
+    "ensUniversalHelper": "0x11965C28990F0004Ee4BC83A00421Bd6E1B8e4f1",
+    "ensV1Resolver": "0x551480F1492C616526BaDad2C84AE3E13524C9f6",
+    "ensDnsTldResolver": "0x03c022AD16fAC585aa876572Dc57834DbFDdB51F",
     "ensNameWrapper": "0x0635513f179D50A207757E05759CbD106d7dFcE8",
     "ensSubgraph": "https://subgrapher.snapshot.org/subgraph/arbitrum/CA5t8ep58QKXBdLrjJHaREETHpCsy63kro9Eem6zBQAD",
     "explorer": {
