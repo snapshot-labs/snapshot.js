@@ -1,6 +1,6 @@
 {
   "name": "@snapshot-labs/snapshot.js",
-  "version": "0.18.2",
+  "version": "0.18.3",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/snapshot-labs/snapshot.js.git"
