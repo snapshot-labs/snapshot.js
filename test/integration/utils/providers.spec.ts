@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AddressInfo, createServer, Server, Socket } from 'net';
+import { createServer as createHttpServer, IncomingHttpHeaders } from 'http';
 import getProvider, {
   DEFAULT_TIMEOUT,
   createMemoKey,
@@ -12,6 +13,22 @@ import networks from '../../../src/networks.json';
 import { LibraryError, RpcProvider } from 'starknet';
 
 const STARKNET_NETWORK = '0x534e5f4d41494e';
+const API_KEY = 'ab'.repeat(32);
+
+/** A JSON-RPC node on localhost that records the URL and headers it gets. */
+async function recordingNode(status = 200) {
+  const requests: { url?: string; headers: IncomingHttpHeaders }[] = [];
+  const server = createHttpServer((req, res) => {
+    requests.push({ url: req.url, headers: req.headers });
+    req.resume().on('end', () => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result: '0x1' }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return { server, requests, url: `http://127.0.0.1:${port}` };
+}
 
 describe('test providers', () => {
   describe('getProvider()', () => {
@@ -95,6 +112,91 @@ describe('test providers', () => {
       expect(evmProvider.connection.url).toBe('https://rpc.snapshot.org/1');
       expect(starknetProvider.channel.nodeUrl).toBe(
         'https://rpc.snapshot.org/sn'
+      );
+    });
+
+    test('should send an API key in a header, never in the URL', async () => {
+      const node = await recordingNode();
+      const options = { broviderUrl: node.url, apiKey: API_KEY };
+      try {
+        await Promise.allSettled([
+          getProvider('1', { ...options, clientName: 'sequencer' }).send(
+            'eth_blockNumber',
+            []
+          ),
+          getProvider(STARKNET_NETWORK, options).getBlockNumber(),
+          getViemClient('1', options).getBlockNumber()
+        ]);
+
+        expect(node.requests.map((r) => r.url).sort()).toEqual([
+          '/1',
+          '/1?client=sequencer',
+          '/sn'
+        ]);
+        expect(node.requests.map((r) => r.headers['x-api-key'])).toEqual([
+          API_KEY,
+          API_KEY,
+          API_KEY
+        ]);
+      } finally {
+        node.server.close();
+      }
+    });
+
+    test('should send no API key header without a key', async () => {
+      const node = await recordingNode();
+      const options = { broviderUrl: node.url, apiKey: '' };
+      try {
+        await Promise.allSettled([
+          getProvider('1', options).send('eth_blockNumber', []),
+          getProvider(STARKNET_NETWORK, options).getBlockNumber(),
+          getViemClient('1', options).getBlockNumber()
+        ]);
+
+        expect(node.requests).toHaveLength(3);
+        for (const { headers } of node.requests) {
+          expect(headers).not.toHaveProperty('x-api-key');
+        }
+      } finally {
+        node.server.close();
+      }
+    });
+
+    test('should keep the API key out of a provider error', async () => {
+      const node = await recordingNode(500);
+      try {
+        const error = await getProvider('1', {
+          broviderUrl: node.url,
+          apiKey: API_KEY
+        })
+          .send('eth_blockNumber', [])
+          .catch((err) => err);
+
+        expect(error.message).toContain(node.url);
+        expect(JSON.stringify({ ...error, m: error.message })).not.toContain(
+          API_KEY
+        );
+      } finally {
+        node.server.close();
+      }
+    });
+
+    test('should memoize providers by API key', () => {
+      const withKey = getProvider('1', {
+        clientName: 'stamp',
+        apiKey: API_KEY
+      });
+
+      expect(getProvider('1', { clientName: 'stamp', apiKey: API_KEY })).toBe(
+        withKey
+      );
+      expect(getProvider('1', { clientName: 'stamp' })).not.toBe(withKey);
+      expect(
+        getProvider('1', { clientName: 'stamp', apiKey: 'other' })
+      ).not.toBe(withKey);
+      // An unset env var
+      expect(getProvider('1', { clientName: 'stamp', apiKey: '' })).toBe(
+        getProvider('1', { clientName: 'stamp' })
       );
     });
 
@@ -566,6 +668,41 @@ describe('normalizeOptions()', () => {
         'Ignoring invalid clientName:',
         clientName
       );
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
+  test.each([
+    ['key&client=sequencer', 'ampersands'],
+    ['key=1', 'equals signs'],
+    ['key#1', 'hashes'],
+    ['key 1', 'spaces'],
+    ['a'.repeat(129), 'more than 128 characters'],
+    [123, 'non-string values']
+  ])('ignores API keys with %s (%s), without logging them', (apiKey) => {
+    const warning = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      expect(
+        normalizeOptions({ apiKey: apiKey as any }).apiKey
+      ).toBeUndefined();
+      expect(warning).toHaveBeenCalledWith('Ignoring invalid apiKey');
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
+  test('takes an empty API key as no key, without a warning', () => {
+    const warning = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    try {
+      expect(normalizeOptions({ apiKey: '' }).apiKey).toBeUndefined();
+      expect(warning).not.toHaveBeenCalled();
     } finally {
       warning.mockRestore();
     }

@@ -7,10 +7,17 @@ export interface ProviderOptions {
   readonly broviderUrl?: string;
   readonly timeout?: number;
   readonly clientName?: string;
+  /**
+   * Keycard API key of the caller, sent to Brovider in the `x-api-key` header:
+   * not in the URL, which ethers puts in its error messages
+   */
+  readonly apiKey?: string;
 }
 
-type NormalizedProviderOptions = Required<Omit<ProviderOptions, 'clientName'>> &
-  Pick<ProviderOptions, 'clientName'>;
+type NormalizedProviderOptions = Required<
+  Omit<ProviderOptions, 'clientName' | 'apiKey'>
+> &
+  Pick<ProviderOptions, 'clientName' | 'apiKey'>;
 
 type ProviderInstance = StaticJsonRpcProvider | RpcProvider;
 
@@ -25,6 +32,7 @@ export type StarknetNetworkId = typeof STARKNET_NETWORK_IDS[number];
 
 const DEFAULT_BROVIDER_URL = 'https://rpc.snapshot.org' as const;
 const CLIENT_NAME_PATTERN = /^[a-z0-9.-]{1,32}$/i;
+const API_KEY_PATTERN = /^[a-z0-9_-]{1,128}$/i;
 export const DEFAULT_TIMEOUT = 25000 as const;
 export const MAX_MEMO_SIZE = 1000;
 
@@ -42,7 +50,7 @@ export function normalizeOptions(
   options: ProviderOptions = {}
 ): NormalizedProviderOptions {
   const { timeout } = options;
-  let { clientName } = options;
+  let { clientName, apiKey } = options;
 
   if (
     clientName !== undefined &&
@@ -52,9 +60,16 @@ export function normalizeOptions(
     clientName = undefined;
   }
 
+  // An unset env var gives an empty key: no key, without a warning
+  if (apiKey && (typeof apiKey !== 'string' || !API_KEY_PATTERN.test(apiKey))) {
+    console.warn('Ignoring invalid apiKey');
+    apiKey = undefined;
+  }
+
   return {
     broviderUrl: options.broviderUrl || DEFAULT_BROVIDER_URL,
     clientName: clientName?.toLowerCase(),
+    apiKey: apiKey || undefined,
     // Not `??`: it passes `NaN` through (`Number()` of an unset env var), and
     // `setTimeout(..., NaN)` fires on the next tick, aborting every request.
     timeout:
@@ -98,7 +113,7 @@ export function createMemoKey(
 ): string {
   return `${networkId}:${options.broviderUrl}:${options.timeout}:${
     options.clientName ?? ''
-  }`;
+  }${options.apiKey ? `:${options.apiKey}` : ''}`;
 }
 
 export function createProviderUrl(
@@ -107,6 +122,12 @@ export function createProviderUrl(
 ): string {
   const url = `${options.broviderUrl}/${networkId}`;
   return options.clientName ? `${url}?client=${options.clientName}` : url;
+}
+
+export function createProviderHeaders(
+  options: NormalizedProviderOptions
+): Record<string, string> | undefined {
+  return options.apiKey ? { 'x-api-key': options.apiKey } : undefined;
 }
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
@@ -147,6 +168,7 @@ function getEvmProvider(
   return new StaticJsonRpcProvider(
     {
       url: createProviderUrl(networkId, options),
+      headers: createProviderHeaders(options),
       timeout: options.timeout,
       allowGzip: true
     },
@@ -168,6 +190,7 @@ function getStarknetProvider(
 ): RpcProvider {
   return new RpcProvider({
     nodeUrl: createProviderUrl(networkKey, options),
+    headers: createProviderHeaders(options),
     blockIdentifier: 'latest',
     // At 0 there is no deadline to add, so leave starknet its own transport
     // (`baseFetch ?? ponyfill`) rather than swap the transport for nothing.
